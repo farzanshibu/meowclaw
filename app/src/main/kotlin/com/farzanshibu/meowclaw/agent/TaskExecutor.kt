@@ -2,6 +2,7 @@ package com.farzanshibu.meowclaw.agent
 
 import android.util.Log
 import com.farzanshibu.meowclaw.AppGraph
+import com.farzanshibu.meowclaw.BuildConfig
 import com.farzanshibu.meowclaw.data.ActionStep
 import com.farzanshibu.meowclaw.data.AppJson
 import com.farzanshibu.meowclaw.data.SavedSkill
@@ -61,7 +62,7 @@ class TaskExecutor(private val graph: AppGraph) {
             var lastFailedAction = ""
             val executed = mutableListOf<ActionStep>()
 
-            val shortcut = navigationShortcut(goal)
+            val shortcut = if (BuildConfig.DISABLE_AGENT_FAST_PATHS) null else navigationShortcut(goal)
             if (shortcut != null) {
                 results += "Using navigation shortcut: ${shortcut.size} steps"
                 onProgress("Using navigation shortcut...")
@@ -75,7 +76,8 @@ class TaskExecutor(private val graph: AppGraph) {
                 }
             }
 
-            val fastPath = GoalFastPath(goal, skipFirstOpen = shortcut?.firstOrNull()?.action == "open_app")
+            val fastPath = if (BuildConfig.DISABLE_AGENT_FAST_PATHS) null else
+                GoalFastPath(goal, skipFirstOpen = shortcut?.firstOrNull()?.action == "open_app")
             val maxSteps = graph.settings.current.effectiveMaxSteps
             // What the user said mid-task (voice or chat); it steers every later step.
             val updates = mutableListOf<String>()
@@ -95,7 +97,7 @@ class TaskExecutor(private val graph: AppGraph) {
 
                 // Clauses the screen clearly satisfies run without a model call,
                 // unless the user has since changed what they want.
-                val move = if (updates.isEmpty()) fastPath.next(graph.screen.lastNodes) else null
+                val move = if (updates.isEmpty()) fastPath?.next(graph.screen.lastNodes) else null
                 if (move != null) {
                     step++
                     live {
@@ -126,13 +128,13 @@ class TaskExecutor(private val graph: AppGraph) {
                         else -> "click_element"
                     }
                     if (outcome.success) {
-                        fastPath.advance(move)
+                        fastPath?.advance(move)
                         executed += when (move) {
                             is GoalFastPath.Move.Tap -> ActionStep("click_text", JsonObject(mapOf("text" to JsonPrimitive(move.label))))
                             is GoalFastPath.Move.Type -> ActionStep("type_text", JsonObject(mapOf("text" to JsonPrimitive(move.text))))
                             GoalFastPath.Move.Submit -> ActionStep("press_enter", JsonObject(emptyMap()))
                         }
-                        if (fastPath.isComplete) {
+                        if (fastPath?.isComplete == true) {
                             results += "Task complete."
                             onProgress("Task complete.")
                             graph.skills.save(goal, executed)

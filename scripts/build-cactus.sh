@@ -37,7 +37,7 @@ STRIP="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/$(ls "$ANDROID_NDK_HOME/toolch
 fetch() { # dir rev
   if [ ! -d "$1/.git" ]; then
     git init -q "$1"
-    git -C "$1" remote add origin https://github.com/cactus-compute/cactus
+    git -C "$1" remote add origin https://github.com/cactus-compute/jacobi
   fi
   git -C "$1" fetch -q --depth 1 origin "$2"
   git -C "$1" checkout -q --force "$2"

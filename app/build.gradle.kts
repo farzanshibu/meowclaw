@@ -81,6 +81,8 @@ android {
         versionName = release ?: "2.0.0"
         versionCode = release?.let(::versionCodeOf) ?: 3000
         buildConfigField("String", "UPDATE_URL", "\"https://github.com/farzanshibu/meowclaw/releases/latest/download/update.json\"")
+        val disableAgentFastPaths = providers.gradleProperty("disableAgentFastPaths").orNull?.toBoolean() ?: false
+        buildConfigField("boolean", "DISABLE_AGENT_FAST_PATHS", disableAgentFastPaths.toString())
 
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
